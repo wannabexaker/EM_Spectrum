@@ -126,6 +126,8 @@ Read `graphify-out/GRAPH_REPORT.md` before answering architecture questions.
 
 ## PRD Goals (22 Phases)
 
+The full PRD checklist is local-only, in `.scratch/` (see its README).
+
 The project was built phase-by-phase. Implemented phases include: log-scale PixiJS canvas, LOD system, band pool, zoom/pan with keyboard nav, visible spectrum gradient (Phase 15), sound overlay track, ionizing radiation hazard indicator, side panel with tabs, fuzzy search, URL deep links, `prefers-reduced-motion` support, animated navigation (`animateTo`), a service worker (since retired: `public/sw.js` now unregisters itself and clears its caches, so there is no offline mode), static band pages for SEO.
 
 ## Local-only files (`.scratch/`)

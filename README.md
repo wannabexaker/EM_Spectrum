@@ -155,8 +155,7 @@ em-spectrum/
 │   └── siteUrl.ts           — the deployed origin, shared by metadata, robots and sitemap
 ├── store/spectrumStore.ts   — Zustand store
 ├── types/spectrum.ts        — shared types
-├── scripts/                 — data validation, source check, browser sweeps, static server
-└── docs/universal-vibrations-atlas.md — design of the cross-domain atlas
+└── scripts/                 — data validation, source check, browser sweeps, static server
 ```
 
 ## Notes
