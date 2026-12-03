@@ -1,62 +1,75 @@
-﻿# em-spectrum
+# EM Spectrum Explorer
 
-Interactive visualization of the electromagnetic spectrum spanning 40 decades of frequency with up to 5000× zoom, real-world technology overlay, and educational/professional content modes.
+Interactive log-scale atlas of the electromagnetic spectrum, 10⁻¹⁴ to 10²⁶ Hz, rendered with WebGL
 
-**Live:** https://wannabexaker.github.io/em-spectrum/
+Live: https://wannabexaker.github.io/em-spectrum/
+
+## Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Project Structure](#project-structure)
+- [Notes](#notes)
+- [Future Improvements](#future-improvements)
+- [License](#license)
 
 ## Overview
 
-This project renders the full EM spectrum (10⁻¹⁴ Hz to 10²⁶ Hz) as a navigable, zoomable canvas using logarithmic frequency mapping to distribute the full range across screen space. Users pan and zoom to explore frequency allocations, see wavelength equivalents, discover what technologies occupy each band (WiFi, GPS, 5G, medical imaging, etc.), and learn about physical interactions and hazards. A dual-mode system switches between accessible scientific explanations and technical detail. All data is static, rendered client-side via WebGL, and cached for offline access.
+Forty decades of frequency on one logarithmic axis, from Milankovitch climate cycles to gamma rays, drawn on a PixiJS canvas inside a Next.js static export. Seven lanes carry the EM regions; an eighth carries oscillations that share the axis but not the medium: sound, seismic waves, biological rhythms, orbital cycles. Educational mode pins phenomena with their scientific confidence and sources. Professional mode shows ITU sub-bands and real technology allocations with the standards that govern them. There is no server: every page is static HTML and the data ships in the bundle.
 
 ## Features
 
-- Logarithmic pan and zoom across 40 frequency decades (0.5× to 5000× magnification)
-- 32 electromagnetic bands with full metadata (applications, hazards, physical properties)
-- 30+ real-world technologies mapped to spectrum regions (WiFi, GPS, 5G, fiber optics, X-ray, etc.)
-- Educational/Professional content modes (toggleable verbosity in side panel)
-- Frequency and wavelength unit switching (Hz, kHz, MHz, GHz, THz, etc. and nm, μm, mm)
-- Search by band name, frequency string ("2.4 GHz", "1e9"), or wavelength ("550 nm")
-- Deep linking: viewport state encoded in URL (?f=…&z=…) for sharing exact views
-- Hazard layer overlay (red stripe on ionizing bands at zoom level 2+)
-- Sound spectrum overlay (dashed border, distinct styling)
-- Level-of-detail (LOD) system: bands hidden/shown dynamically based on zoom to maintain 60 fps
-- Service Worker caching for offline browsing
-- Mobile responsive (375px and up)
-- Keyboard navigation of markers and cards, plus a screen-reader list of what is on the canvas
+- Logarithmic pan and zoom across the full 40 decades (0.5× to 5000×)
+- Eight lanes: radio, microwave, infrared, visible, ultraviolet, X-ray, gamma, and audio/mechanical
+- Educational mode: pinned phenomena, each with a scientific-confidence rating, cited sources and a per-claim real-science-versus-myth breakdown
+- Myths and claims lane: popular frequency claims plotted beside what actually occupies that band, with where each claim came from
+- Professional mode: ITU sub-bands and technology allocations citing their governing standard (3GPP, IEEE, ETSI, ITU-R), with EU, US and JP regulatory notes
+- Atlas filter by domain and confidence; layer filter in professional mode
+- Overlapping markers collapse into counted badges that zoom in when clicked
+- Search by name, frequency (`2.4 GHz`, `1e9`), wavelength (`550 nm`) or period (`90 bpm`)
+- Deep links for the view (`?f=`, `?z=`) and for any open card (`?edu=`, `?feature=`, `?pro=`)
+- Saved list for stories and features, kept in the browser
+- Frequency or wavelength units, and an optional live readout of the frequency under the cursor
+- Ionizing-hazard indicator from LOD 2, shown as colour plus a strip rather than colour alone
+- Keyboard navigation of markers and cards, a screen-reader list of what is on the canvas, and a live region that announces changes
+- A static page per band (`/radio-uhf/`, ...) for search engines
 
 ## Architecture
 
-The visualizer splits into three layers: **state management** (Zustand store holding viewport), **interaction** (React hooks handling zoom/pan/search), and **rendering** (PixiJS WebGL engine with object pooling and LOD system).
-
-Data flows from spectrum.json through a filtered band list (getBandsInViewport) into SpectrumRenderer, which batches and renders graphics via GPU. User interactions (mouse wheel, pointer drag, pinch touch) trigger zoom state updates, debounced URL encoding, and renderer re-renders. Animations are tweened over 45 frames (≈0.75s).
+Three layers: a Zustand store holds the viewport, React hooks turn input into store updates, and a PixiJS renderer draws from the store. Bands come from `data/spectrum.json`, imported at build time and filtered to the viewport by `getBandsInViewport`. The renderer draws only when a dirty flag is set, so an idle canvas does no drawing work. Anything clickable the renderer decides at draw time (cluster badges, technology markers) is republished each frame, so a click can only hit something visible.
 
 ### Components
 
 | Component | Role |
 |---|---|
-| SpectrumRenderer | PixiJS WebGL engine; maintains 300-object graphics pool, renders LOD-aware bands/labels/axis. Runs at 60 fps. |
-| useZoom | React hook; manages centerFrequency, zoomLevel, lodLevel. Handles wheel/pinch/drag input, clamps viewport, debounces URL state. |
-| useSpectrumData | Fetches spectrum.json, provides filtered band list for current viewport via getBandsInViewport(). |
-| SpectrumCanvas | React wrapper around SpectrumRenderer canvas element. Lifecycle management and store subscription. |
-| SidePanel | Framer Motion slide-in detail panel. Tabs: Overview, Applications, Hazards, Physics. Mode-aware verbosity. |
-| FrequencyHUD | Live readout (center frequency, zoom level), unit toggle (Hz ↔ wavelength), copy-to-clipboard deep link. |
-| SearchBar | Fuse.js fuzzy search + custom parser for frequency ("2.4 GHz") and wavelength ("550 nm"). Navigates viewport to results. |
-| LayerToggle | Show/hide EM bands, sound overlay, applications layer, hazard overlays. |
-| ModeToggle | Switch between Educational and Professional content verbosity. |
-| UnitSwitcher | Cycle frequency/wavelength display units in HUD and search results. |
+| `SpectrumRenderer` | PixiJS engine: lanes, pins, cluster badges, LOD containers, pre-allocated graphics pool |
+| `SpectrumCanvas` | React wrapper: renderer lifecycle, hit-testing, keyboard navigation, screen-reader list |
+| `useZoom` | Wheel, drag, pinch and right-drag input; clamps the viewport |
+| `useSpectrumData` | Bands in the current viewport |
+| `SidePanel` | Band detail panel with Overview, Applications, Hazards and Physics tabs |
+| `FeaturePopup`, `EducationalPopup`, `ProInfoPopup` | Cards for features, stories, and sub-bands or allocations |
+| `SearchBar` | Fuse.js search plus the frequency, wavelength and period parser |
+| `FrequencyHUD` | Centre frequency and zoom readout, units, copy link, Saved list |
 
 ## Tech Stack
 
 | Technology | Role |
 |---|---|
-| Next.js 16 | App Router, static site generation (SSG), SEO metadata |
-| React 19 | Component framework |
-| TypeScript 5 | Type safety |
-| PixiJS 8 | WebGL rendering, 60 fps canvas, object pooling |
-| Zustand 5 | State management (centerFrequency, zoomLevel, visibilityLayers, selectedBand) |
-| Framer Motion 12 | Side panel slide animations |
-| Tailwind CSS 4 | Utility-first styling |
-| Fuse.js 7 | Client-side fuzzy search (band names) |
+| Next.js 16 | App Router, static export, metadata, robots and sitemap |
+| React 19 | UI |
+| TypeScript 5 | Language |
+| PixiJS 8 | WebGL canvas |
+| Zustand 5 | State |
+| Framer Motion 12 | Panel transitions |
+| Fuse.js 7 | Fuzzy search |
+| Tailwind CSS 4 | Styling |
+| Vitest, Playwright, axe-core | Unit tests, browser sweeps, accessibility checks |
 
 ## Installation
 
@@ -66,122 +79,102 @@ cd EM_Spectrum
 npm install
 ```
 
-Requires Node.js 20.9+ (the minimum for Next.js 16). All dependencies declared in package.json; no build configuration needed.
+Requires Node.js 20.9 or later, the minimum for Next.js 16.
 
 ## Usage
-
-Start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser. Navigate to /spectrum/ to see the full visualizer.
+Opens on http://localhost:3000; the visualizer is at `/spectrum/`.
 
-**Interactions:**
-- **Scroll wheel**: zoom in/out (toward cursor)
-- **Click + drag**: pan left/right across frequencies
-- **Touch pinch**: zoom in/out (touch devices)
-- **Right-click + drag** (or two-finger hold + drag on trackpad): fine-tune zoom
-- **Search bar**: type band name, frequency ("2.4 GHz"), or wavelength ("550 nm")
-- **Click a band**: open side panel with applications, hazards, physics details
-- **Mode toggle**: switch between Educational and Professional explanations
-- **Unit switcher**: cycle frequency units (Hz, kHz, MHz, GHz, THz) or wavelength (nm, μm, mm)
-- **Share button**: copy deep link (encoded viewport state) to clipboard
-
-Build for static export:
+- Scroll wheel: zoom toward the cursor
+- Drag: pan
+- Right-drag up or down: zoom
+- Pinch: zoom on touch devices
+- Click a band, pin or marker: open its card
+- `Educational` / `Professional`: switch modes
 
 ```bash
 npm run build
 ```
 
-Output is a fully static out/ directory (no server required). Suitable for CDN or static host.
+Writes a static site to `out/`. Set `NEXT_PUBLIC_BASE_PATH` when it is served under a path.
+
+## Testing
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run validate:data
+npm run check:sources
+```
+
+`validate:data` checks that every educational entry sits in the right lane; `check:sources` fetches every source URL. Browser checks run against a URL, the live site by default:
+
+```bash
+npm run sweep
+npm run cross-browser
+```
+
+`npm run serve:out` serves a local `out/` for them.
+
+## Deployment
+
+This repository has no workflow of its own. The portfolio repository's GitHub Pages workflow checks it out, builds it with `NEXT_PUBLIC_BASE_PATH=/em-spectrum`, and publishes the result under https://wannabexaker.github.io/em-spectrum/. A push here goes live with the portfolio's next deploy. `NEXT_PUBLIC_SITE_URL` overrides the origin used for canonical URLs, the sitemap and robots.
 
 ## Project Structure
 
-```
+```text
 em-spectrum/
 ├── app/
-│   ├── page.tsx              — landing page (sci-fi hero, feature cards)
-│   ├── spectrum/page.tsx     — main spectrum visualizer
-│   ├── [band]/page.tsx       — SSG band detail pages (/[band]/)
-│   ├── layout.tsx            — root layout, metadata, service worker registration
-│   ├── globals.css           — CSS variables, Tailwind base styles
-│   ├── robots.ts             — SEO robots.txt
-│   └── sitemap.ts            — SEO sitemap.xml
+│   ├── page.tsx             — landing page
+│   ├── spectrum/            — the visualizer
+│   ├── [band]/              — static page per band
+│   ├── layout.tsx           — root layout and metadata
+│   ├── robots.ts            — robots.txt
+│   └── sitemap.ts           — sitemap.xml
 ├── components/
-│   ├── spectrum/
-│   │   ├── SpectrumRenderer.ts    — PixiJS engine (WebGL, object pool, LOD)
-│   │   ├── SpectrumCanvas.tsx     — React wrapper, lifecycle
-│   │   ├── SidePanel.tsx          — band detail panel (Framer Motion)
-│   │   └── SpectrumErrorBoundary.tsx
-│   ├── ui/
-│   │   ├── SearchBar.tsx          — Fuse.js search + custom parser
-│   │   ├── FrequencyHUD.tsx       — live readout, unit/deeplink controls
-│   │   ├── LayerToggle.tsx        — visibility toggles
-│   │   ├── ModeToggle.tsx         — Educational/Professional mode
-│   │   ├── UnitSwitcher.tsx       — frequency/wavelength units
-│   │   ├── SpectrumRuler.tsx      — axis markings
-│   │   └── FeaturePopup.tsx       — tooltips
-│   └── ServiceWorkerRegistrar.tsx
-├── hooks/
-│   ├── useZoom.ts            — viewport pan/zoom state, clamping, interaction handling
-│   ├── useSpectrumData.ts    — band list filtering by viewport
-│   ├── useViewport.ts        — URL state encoding/decoding
-│   └── useSidePanel.ts       — selected band state
-├── lib/
-│   ├── zoom/
-│   │   ├── logMapper.ts      — frequency ↔ pixel coordinate mapping (log₁₀)
-│   │   └── lodController.ts  — LOD level calculation by zoom
-│   ├── pixi/
-│   │   └── colorMapper.ts    — band color selection, visible-spectrum gradient
-│   ├── search/
-│   │   └── searchIndex.ts    — Fuse.js indexes, frequency/wavelength/period query parsing
-│   └── deeplink/
-│       └── urlState.ts       — URL encoding/decoding (frequency + zoom)
+│   ├── spectrum/            — renderer, canvas, side panel
+│   └── ui/                  — search, HUD, popups, toggles, filters
 ├── data/
-│   ├── spectrum.json         — 32 EM bands (frequencies, wavelengths, metadata)
-│   ├── professionalSpectrum.ts — ITU sub-bands and 57 technology allocations
-│   └── frequencyFeatures.ts  — searchable band index
-├── store/
-│   └── spectrumStore.ts      — Zustand store (centerFrequency, zoomLevel, selectedBand, visibilityLayers)
-├── types/
-│   └── spectrum.ts           — TypeScript types (SpectrumBand, ZoomState, etc.)
-├── public/
-│   ├── sw.js                 — Service Worker (cache-first strategy)
-│   ├── og/                   — OG image assets for social sharing
-│   └── icons/                — favicon, app icons
-├── docs/
-│   └── universal-vibrations-atlas.md — design of the cross-domain vibrations atlas
-├── package.json
-├── tsconfig.json
-├── next.config.ts
-├── postcss.config.mjs
-└── README.md
+│   ├── spectrum.json        — EM band definitions
+│   ├── educationalExamples.ts — educational phenomena
+│   ├── professionalSpectrum.ts — ITU sub-bands and technology allocations
+│   ├── frequencyFeatures.ts — RF features and channels
+│   ├── universalVibrationsAtlas.ts — non-EM atlas, including the myths lane
+│   └── standardSources.ts   — links for the governing standards
+├── hooks/                   — zoom, viewport, side panel, band data
+├── lib/
+│   ├── zoom/                — log mapping and LOD
+│   ├── spectrum/            — cluster placement, feature ranges, atlas filter
+│   ├── search/              — search index and query parser
+│   ├── deeplink/            — URL state
+│   └── siteUrl.ts           — the deployed origin, shared by metadata, robots and sitemap
+├── store/spectrumStore.ts   — Zustand store
+├── types/spectrum.ts        — shared types
+├── scripts/                 — data validation, source check, browser sweeps, static server
+└── docs/universal-vibrations-atlas.md — design of the cross-domain atlas
 ```
 
 ## Notes
 
-**Logarithmic frequency mapping is essential for visualization.** Linear screen-to-frequency would compress the low-frequency bands (ELF 3–30 Hz, SLF 30–300 Hz) to invisibly narrow slices. Log₁₀ distribution spreads all 40 decades evenly, making each decade occupy equal screen space.
-
-**Object pooling in SpectrumRenderer prevents garbage collection pauses.** Pre-allocating 300 Graphics and Text objects and reusing them during LOD transitions keeps 60 fps smooth during rapid zoom interactions. GC pauses above 1 frame are perceptible and ruin the experience.
-
-**Static export (no server) is deliberate.** Spectrum data is baked into the JS bundle at build time. There is no backend, no database, no real-time computation. This enables instant CDN distribution, offline browsing, and zero infrastructure cost. Suitable for educational use and open-source publication.
-
-**Service Worker caching is opt-in via browser.** The app works online without it. When users visit while online, the Service Worker caches the bundle and spectrum.json. On subsequent offline visits, the cache is served. This is not a PWA in the full sense (no "install to home screen" UI), but offline fallback is functional.
-
-**Deep linking via URL preserves viewport state.** When a user zooms to a specific frequency and wants to share that view, clicking "Copy deep link" encodes centerFrequency and zoomLevel into ?f=…&z=…. On return visit or share, the URL is parsed and viewport restored. This is debounced at 300ms to avoid excessive URL bar flashing during drag.
-
-**Dual-mode content (Educational/Professional) lives in metadata, not separate routes.** The same SpectrumBand object contains both a plain-language description and detailed technical explanation. The side panel toggles between them via a Zustand flag. No code duplication, single source of truth.
-
-**Search recognizes frequency, wavelength and period expressions before it falls back to fuzzy matching.** The parser in lib/search/searchIndex.ts turns queries like "2.4 GHz", "1e9 Hz", "550 nm" or "90 bpm" into a frequency and lists what sits there; only queries it cannot read go to Fuse.js.
+- **Logarithmic mapping.** A linear axis would squeeze everything below the gigahertz into a sliver. On a log₁₀ axis every decade takes the same width.
+- **Static export by design.** No backend, no database. The data is baked into the bundle at build time.
+- **The service worker is retired.** `public/sw.js` unregisters itself and clears its caches, and the app removes any old registration on load. There is no offline mode.
+- **Deep links are debounced.** The URL updates 300 ms after the view settles, so dragging does not flood the address bar.
+- **Search reads numbers first.** Queries like `2.4 GHz`, `550 nm` or `90 bpm` become a frequency and list what sits there; only queries the parser cannot read go to Fuse.js.
 
 ## Future Improvements
 
-- Technology overlay rendered directly on canvas (Phase 2) — currently data is prepared but rendering pending; will display WiFi, GPS, 5G boxes on spectrum bands
-- Visible-spectrum gradient shader (Phase 2) — currently visible light is colored but not with a true-spectrum gradient; WebGL shader planned
-- Smooth LOD fade transitions (Phase 2) — LOD switches are currently instant; crossfade animations will smooth the experience
-- Export as PNG/SVG (Phase 2) — user-triggered snapshot of current viewport
-- 3D visualization mode (Phase 3) — alternative view with frequency, power, time axes
-- Audio transposition (Phase 3) — hear each band's center frequency transposed into human hearing range
-- Collaborative annotations (Phase 4) — users can add markers and notes; persistence TBD (server sync or localStorage)
+- Continuous visible-light gradient drawn by a WebGL shader, in place of per-sub-band colours
+- Crossfade between LOD levels instead of the current instant switch
+- Export of the current view as PNG or SVG
+- Listening to a band: its centre frequency transposed into the audible range
+- An alternative 3D view with frequency, power and time axes
+
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE).

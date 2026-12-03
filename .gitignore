@@ -49,15 +49,6 @@ next-env.d.ts
 # generated knowledge graph artifacts
 graphify-out/
 
-# docs analysis cache (local only)
-docs/notes.md
-
-# local hygiene / dev notes (never commit)
-Docs/
-!docs/
-docs/*
-!docs/universal-vibrations-atlas.md
-
 # generated fixture for npm run sweep
 sweep-manifest.json
 
