@@ -1,6 +1,7 @@
 'use client'
 
 import { useSpectrumStore } from '@/store/spectrumStore'
+import type { SpectrumMode } from '@/types/spectrum'
 
 const MODE_CONFIG = {
   educational: {
@@ -13,7 +14,8 @@ const MODE_CONFIG = {
   },
 } as const
 
-export function ModeToggle() {
+/** `tooltips` lets another page describe what each mode changes there (default: the spectrum's). */
+export function ModeToggle({ tooltips }: { tooltips?: Partial<Record<SpectrumMode, string>> } = {}) {
   const activeMode = useSpectrumStore(s => s.activeMode)
   const setMode = useSpectrumStore(s => s.setMode)
 
@@ -25,7 +27,7 @@ export function ModeToggle() {
           className={`mode-btn ${activeMode === mode ? 'active' : ''}`}
           onClick={() => setMode(mode)}
           aria-pressed={activeMode === mode}
-          title={MODE_CONFIG[mode].tooltip}
+          title={tooltips?.[mode] ?? MODE_CONFIG[mode].tooltip}
         >
           {MODE_CONFIG[mode].label}
         </button>

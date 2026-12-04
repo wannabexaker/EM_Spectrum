@@ -126,6 +126,11 @@ export default function SpectrumPage() {
           <div className="menu-group" data-label="Region">
             <RegulatoryRegionToggle />
           </div>
+          <div className="menu-group" data-label="Labs">
+            <Link href="/fourier/" className="header-lab-link">
+              Fourier Lab
+            </Link>
+          </div>
         </nav>
 
         {menuOpen && (
