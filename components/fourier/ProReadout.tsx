@@ -3,7 +3,7 @@
 // window is sampled.
 import { useFourierStore } from '@/store/fourierStore'
 import { formatHz } from '@/lib/fourier/axis'
-import { SAMPLES_PER_PERIOD, formatScientific, formatTime, type WindowPlan } from '@/lib/fourier/timeScale'
+import { MAX_SPAN_CYCLES, SAMPLES_PER_PERIOD, formatScientific, formatTime, type WindowPlan } from '@/lib/fourier/timeScale'
 
 const SHOWN_TERMS = 8
 
@@ -40,7 +40,14 @@ export function ProReadout({ plan }: { plan: WindowPlan | null }) {
         Sine basis, so the square wave reads as (4/π)·Σ sin(2π·n·f·t)/n for odd n; the lab leaves out
         the common 4/π so the strongest term stays at 1.
       </p>
-      {plan && (
+      {plan?.tooWide && (
+        <p className="fourier-notice">
+          Not sampled: one window would hold {formatScientific(plan.spanCycles)} periods of the fastest wave
+          (at most {MAX_SPAN_CYCLES} at {SAMPLES_PER_PERIOD} samples per period), so there are no sampling or
+          playback numbers to show.
+        </p>
+      )}
+      {plan && !plan.tooWide && (
         <dl className="fourier-readouts">
           <dt>Window T</dt><dd>{formatTime(plan.grid.durationS)}</dd>
           <dt>Samples N</dt><dd>{plan.grid.n}</dd>
@@ -50,7 +57,12 @@ export function ProReadout({ plan }: { plan: WindowPlan | null }) {
           <dt>Samples per fastest period</dt>
           <dd>{(plan.grid.n / plan.spanCycles).toFixed(1)} (min {SAMPLES_PER_PERIOD})</dd>
           {plan.beatHz !== null && (<><dt>Slowest beat</dt><dd>{formatHz(plan.beatHz)}</dd></>)}
-          <dt>Playback factor</dt><dd>{formatScientific(plan.slowMotion)}×</dd>
+          <dt>Playback</dt>
+          <dd>
+            {plan.slowMotion >= 1
+              ? `slowed ${formatScientific(plan.slowMotion)}×`
+              : `sped up ${formatScientific(1 / plan.slowMotion)}×`}
+          </dd>
         </dl>
       )}
     </section>

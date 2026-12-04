@@ -150,7 +150,7 @@ export function TimeScope({ plan, pro }: { plan: WindowPlan | null; pro: boolean
             ? `No playback: nothing is drawn. The slowest wave alone would need a ${formatTime(T)} window, and the fastest cannot be sampled across it.`
             : !reducedMotion
             ? `Slow motion: the sweep line crosses the ${formatTime(T)} window in ${PLAYBACK_SECONDS} s, so time is ${slowed ? 'slowed' : 'sped up'} ${factorText}.`
-            : `Real time shown: ${formatTime(T)}. A ${PLAYBACK_SECONDS} s playback would be ${slowed ? 'slowed' : 'sped up'} ${factorText}${reducedMotion ? '; it is off because your system asks for reduced motion' : ''}.`}
+            : `Real time shown: ${formatTime(T)}. A ${PLAYBACK_SECONDS} s playback would be ${slowed ? 'slowed' : 'sped up'} ${factorText}; it is off because your system asks for reduced motion.`}
         </p>
       )}
       {plan && (

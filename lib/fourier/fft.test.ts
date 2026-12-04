@@ -63,6 +63,27 @@ describe('fft', () => {
     expect(analyse(samples, N, 'hann').amp[100]).toBeCloseTo(1, 10)
   })
 
+  it('matches a naive O(N²) DFT', () => {
+    for (const n of [1, 2, 8, 64, 256]) {
+      const x = Array.from({ length: n }, (_, i) => Math.sin(i * 1.3) + ((i * 37) % 11) / 7 - 0.5)
+      const y = Array.from({ length: n }, (_, i) => Math.cos(i * 0.7) * 0.3)
+      const re = Float64Array.from(x)
+      const im = Float64Array.from(y)
+      fft(re, im)
+      for (let k = 0; k < n; k++) {
+        let sr = 0
+        let si = 0
+        for (let j = 0; j < n; j++) {
+          const a = (-2 * Math.PI * k * j) / n
+          sr += x[j] * Math.cos(a) - y[j] * Math.sin(a)
+          si += x[j] * Math.sin(a) + y[j] * Math.cos(a)
+        }
+        expect(Math.abs(re[k] - sr)).toBeLessThan(1e-9)
+        expect(Math.abs(im[k] - si)).toBeLessThan(1e-9)
+      }
+    }
+  })
+
   it('rejects lengths that are not a power of two', () => {
     expect(() => fft(new Float64Array(12), new Float64Array(12))).toThrow()
   })

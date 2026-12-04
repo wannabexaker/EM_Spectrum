@@ -167,7 +167,9 @@ export function SpectrumStrip({ pro }: { pro: boolean }) {
     const span = workBand.maxHz - workBand.minHz
     const step = niceStep(span / 400)
     const raw = workBand.minHz + (Math.min(Math.max(x, 0), box.w) / box.w) * span
-    return Math.max(F_MIN, Math.round(raw / step) * step)
+    // Never below the first snap step: a tap at the 0 Hz edge would otherwise round to 0
+    // and clamp to F_MIN, a wave so slow the scope has to refuse the whole composition.
+    return Math.max(step, F_MIN, Math.round(raw / step) * step)
   }
   const ampAt = (y: number) => Math.round(Math.min(Math.max((baseY - y) / (baseY - stemTop), 0), 1) * 100) / 100
 

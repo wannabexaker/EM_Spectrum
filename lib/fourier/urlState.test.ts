@@ -56,6 +56,48 @@ describe('fourier urlState', () => {
     expect(decodeFourierState(`?c=${many}`)!.composition.components).toHaveLength(MAX_COMPONENTS)
   })
 
+  it('keeps every invariant over ~200 generated hostile links', () => {
+    const rand = seededRandom(2026)
+    const pick = <T,>(xs: T[]): T => xs[Math.floor(rand() * xs.length)]
+    const nasty = ['', ' ', 'NaN', 'Infinity', '-Infinity', '-0', '0', '1e309', '-1e309', '1e-400',
+      'abc', '0x10', ' 5 ', '1e', '.', '-', '+3', '3.4.5', '1e8', '7.5e14', '-2', '0.5', '99',
+      '1e26', '1e27', '1e-14', '1e-15', '%', '\u0000', '😀']
+    const field = () => (rand() < 0.5 ? pick(nasty) : String((rand() - 0.3) * Math.pow(10, Math.floor(rand() * 60 - 20))))
+    for (let i = 0; i < 200; i++) {
+      const entries = Array.from({ length: Math.floor(rand() * 90) }, () =>
+        Array.from({ length: Math.floor(rand() * 6) }, field).join(':'))
+      const params = new URLSearchParams()
+      params.set('c', entries.join(pick([',', ',,', ';', ','])))
+      if (rand() < 0.6) params.set('dc', field())
+      if (rand() < 0.6) params.set('w', Array.from({ length: Math.floor(rand() * 4) }, field).join(':'))
+      if (rand() < 0.3) params.set('mode', pick(['pro', 'PRO', '', 'edu', 'pro ']))
+      const qs = `?${params.toString()}`
+      let r: ReturnType<typeof decodeFourierState> = null
+      expect(() => { r = decodeFourierState(qs) }, qs).not.toThrow()
+      if (!r) continue
+      const { composition, pro } = r as NonNullable<ReturnType<typeof decodeFourierState>>
+      expect(typeof pro).toBe('boolean')
+      expect(composition.components.length).toBeGreaterThan(0)
+      expect(composition.components.length).toBeLessThanOrEqual(MAX_COMPONENTS)
+      for (const c of composition.components) {
+        expect(c.freqHz).toBeGreaterThanOrEqual(F_MIN)
+        expect(c.freqHz).toBeLessThanOrEqual(F_MAX)
+        expect(c.amp).toBeGreaterThanOrEqual(0)
+        expect(c.amp).toBeLessThanOrEqual(1)
+        expect(c.phaseRad).toBeGreaterThan(-Math.PI - 1e-12)
+        expect(c.phaseRad).toBeLessThanOrEqual(Math.PI)
+      }
+      expect(Number.isFinite(composition.dc)).toBe(true)
+      expect(Math.abs(composition.dc)).toBeLessThanOrEqual(1)
+      expect(composition.workBand.minHz).toBeGreaterThanOrEqual(0)
+      expect(composition.workBand.maxHz).toBeGreaterThan(composition.workBand.minHz)
+      expect(composition.workBand.maxHz).toBeLessThanOrEqual(F_MAX)
+      // Whatever came in, what goes back out decodes to the same thing.
+      const again = decodeFourierState(`?${encodeFourierState(composition, pro)}`)!
+      expect(again.composition.components).toHaveLength(composition.components.length)
+    }
+  })
+
   it('never throws on garbage and gives null for nothing usable', () => {
     const rand = seededRandom(42)
     const alphabet = 'c=w:dmo,&?%e.-+1234567890xyz\u0000ÿ'
