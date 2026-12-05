@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import spectrumData from '@/data/spectrum.json'
-import { LOG_RANGE } from '@/lib/zoom/logMapper'
+import { bandMapUrl } from '@/lib/deeplink/bandLink'
 import type { SpectrumBand } from '@/types/spectrum'
 
 const bands = spectrumData as SpectrumBand[]
@@ -35,10 +35,6 @@ export default async function BandPage({ params }: BandPageProps) {
     redirect('/spectrum/')
   }
 
-  const center = Math.sqrt(band.frequency_min * band.frequency_max)
-  const logSpan = Math.log10(band.frequency_max) - Math.log10(band.frequency_min)
-  const zoom = Math.max(0.5, Math.min(100, LOG_RANGE / (logSpan * 2.5)))
-
-  // Redirect to spectrum page with URL state
-  redirect(`/spectrum/?f=${center.toExponential(3)}&z=${zoom.toFixed(2)}`)
+  // Redirect to the map: centred on the band, with the band selected and its panel open.
+  redirect(bandMapUrl(band))
 }
