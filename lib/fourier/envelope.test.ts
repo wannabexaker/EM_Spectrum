@@ -76,10 +76,10 @@ describe('columnExtents: min and max of the signal per pixel column', () => {
     expect(short).toBeLessThan(0.01)
   })
 
-  it('two unrelated fast waves: still never above the truth, at most 4 % short', () => {
+  it('two unrelated fast waves: still never above the truth, at most 1 % short', () => {
     const { short, over } = compare([wave(1e9 * Math.E, 1), wave(1e9 * Math.PI, 0.5)], 1e-6, 50)
     expect(over).toBeLessThan(2e-4)
-    expect(short).toBeLessThan(0.04)
+    expect(short).toBeLessThan(0.01)
   })
 
   it('holds away from t = 0 and with a DC offset', () => {
@@ -150,5 +150,122 @@ describe('columnExtents: min and max of the signal per pixel column', () => {
     const full = columnExtents([wave(100e6, 1)], 0, 0, 30e-9, 300)
     const half = columnExtents([wave(100e6, 0.5)], 0, 0, 30e-9, 300)
     expect(extentsPeak(half)).toBeCloseTo(extentsPeak(full) / 2, 6)
+  })
+})
+
+// Several waves at unrelated frequencies with tens of periods per pixel: the band's edge is
+// a fresh near-coincidence of crests in every column, the hardest case for sampling.
+
+/** Repeatable pseudo-random numbers in [0, 1). */
+function seeded(seed: number) {
+  let s = seed >>> 0
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
+    return s / 2 ** 32
+  }
+}
+
+/** `k` waves whose periods per column lie between 10 and 50, no two in a simple ratio. */
+function unrelated(k: number, seed: number, dt: number): FourierComponent[] {
+  const rnd = seeded(seed)
+  return Array.from({ length: k }, (_, j) => ({
+    id: `c${j + 1}`,
+    freqHz: (10 + 40 * rnd()) / dt,
+    amp: 0.2 + 0.8 * rnd(),
+    phaseRad: (rnd() * 2 - 1) * Math.PI,
+    enabled: true,
+  }))
+}
+
+/**
+ * The exact extremes of one column by force: 200 samples per period of the fastest wave,
+ * then a golden-section search around the best sample, to 1e-12 of a column.
+ */
+function refinedTruth(cs: FourierComponent[], startS: number, dt: number) {
+  const f = (u: number) => {
+    let s = 0
+    for (const c of cs) s += c.amp * Math.sin(2 * Math.PI * c.freqHz * (startS + u * dt) + c.phaseRad)
+    return s
+  }
+  const n = Math.ceil(200 * Math.max(...cs.map(c => c.freqHz)) * dt)
+  const out = { lo: 0, hi: 0 }
+  for (const sign of [1, -1]) {
+    let bi = 0
+    let bv = -Infinity
+    for (let i = 0; i <= n; i++) {
+      const v = sign * f(i / n)
+      if (v > bv) { bv = v; bi = i }
+    }
+    let a = Math.max(0, (bi - 1) / n)
+    let b = Math.min(1, (bi + 1) / n)
+    const g = (Math.sqrt(5) - 1) / 2
+    while (b - a > 1e-12) {
+      const x1 = b - g * (b - a)
+      const x2 = a + g * (b - a)
+      if (sign * f(x1) > sign * f(x2)) b = x2
+      else a = x1
+    }
+    bv = Math.max(bv, sign * f((a + b) / 2))
+    if (sign === 1) out.hi = bv
+    else out.lo = -bv
+  }
+  return out
+}
+
+/** Worst shortfall and overshoot over the given columns, as fractions of Σ amp. */
+function compareRefined(cs: FourierComponent[], dt: number, cols: number, which: number[], budget?: number) {
+  const got = columnExtents(cs, 0, 0, cols * dt, cols, budget === undefined ? {} : { budget })
+  const sum = cs.reduce((s, c) => s + c.amp, 0)
+  let short = 0
+  let over = -Infinity
+  for (const c of which) {
+    const t = refinedTruth(cs, c * dt, dt)
+    short = Math.max(short, t.hi - got.hi[c], got.lo[c] - t.lo)
+    over = Math.max(over, got.hi[c] - t.hi, t.lo - got.lo[c])
+  }
+  return { short: short / sum, over: over / sum }
+}
+
+describe('columnExtents: 3 to 8 unrelated waves, 10 to 50 periods per column', () => {
+  const dt = 1e-9
+  const SETS: Array<[number, number]> = [[3, 1], [3, 2], [4, 3], [5, 4], [6, 5], [7, 6], [8, 7], [8, 8]]
+
+  it.each(SETS)('%i waves (set %i), 60 columns: never above the exact extreme, at most 0.5 percent short', (k, seed) => {
+    const cs = unrelated(k, seed, dt)
+    const { short, over } = compareRefined(cs, dt, 60, Array.from({ length: 60 }, (_, c) => c))
+    expect(over).toBeLessThan(1e-9)
+    expect(short).toBeLessThan(0.005)
+  })
+
+  it.each([[3, 11], [5, 12], [8, 13]])('%i waves (set %i) across a desktop-wide 900 columns, default budget: at most 1 percent short', (k, seed) => {
+    const cs = unrelated(k, seed, dt)
+    const which = Array.from({ length: 45 }, (_, i) => i * 20 + (i % 20))
+    const { short, over } = compareRefined(cs, dt, 900, which)
+    expect(over).toBeLessThan(1e-9)
+    expect(short).toBeLessThan(0.01)
+  })
+
+  it('under a tight budget fewer samples are taken, and still nothing overshoots', () => {
+    const cs = unrelated(8, 21, dt)
+    const which = Array.from({ length: 30 }, (_, i) => i * 3)
+    const { over } = compareRefined(cs, dt, 90, which, 20_000)
+    expect(over).toBeLessThan(1e-9)
+  })
+})
+
+describe('columnExtents: work cap', () => {
+  it('64 waves spread over 25 decades: true values only, inside ± Σ amp', () => {
+    const rnd = seeded(5)
+    const cs: FourierComponent[] = Array.from({ length: 64 }, (_, j) => ({
+      id: `c${j + 1}`, freqHz: 10 ** (-2 + (25 * j) / 63) * (1 + 0.3 * rnd()), amp: 0.5 + 0.5 * rnd(), phaseRad: rnd(), enabled: true,
+    }))
+    const sum = cs.reduce((s, c) => s + c.amp, 0)
+    const T = 3 / cs[0].freqHz
+    const e = columnExtents(cs, 0, 0, T, 300)
+    for (let c = 0; c < 300; c++) {
+      expect(e.lo[c]).toBeLessThanOrEqual(e.hi[c])
+      expect(e.hi[c]).toBeLessThanOrEqual(sum)
+      expect(e.lo[c]).toBeGreaterThanOrEqual(-sum)
+    }
   })
 })

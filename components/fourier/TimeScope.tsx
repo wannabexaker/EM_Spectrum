@@ -6,7 +6,7 @@
 // Zoom and pan work as on the spectrum map.
 import { useMemo, useRef, useState } from 'react'
 import { useFourierStore } from '@/store/fourierStore'
-import { columnExtents, extentsPeak, type ColumnExtents } from '@/lib/fourier/envelope'
+import { DEFAULT_BUDGET, columnExtents, extentsPeak, type ColumnExtents } from '@/lib/fourier/envelope'
 import { formatHz, niceTicks } from '@/lib/fourier/axis'
 import { REGIME_NOTE, detectionRegime, inkOn, withAlpha } from '@/lib/fourier/emContext'
 import { FOURIER_PRESETS, getPreset } from '@/lib/fourier/presets'
@@ -22,6 +22,11 @@ import { ZoomPills } from './ZoomPills'
 const PAD_X = 8
 const PAD_TOP = 8
 const AXIS_H = 22
+/**
+ * Top of the curves while the legend is shown (desktop): .fl-legend sits at top 12px and is
+ * about 20px tall, so a wave at full strength would otherwise run under it.
+ */
+const LEGEND_SPACE = 36
 /** Below this many pixels per period a wave cannot be read as a line. */
 const READABLE_PX = 5
 /** Periods of the fastest wave the magnifier shows. */
@@ -30,6 +35,8 @@ const CLICK_SLOP = 4
 /** Past this many wave-columns the scope draws every second or third pixel. */
 const COLUMN_BUDGET = 24000
 const MAX_TERMS_SHOWN = 4
+/** Work cap (lib/fourier/envelope.ts) for the dotted target and for the magnifier. */
+const SIDE_BUDGET = 750_000
 
 type Drag = { mode: 'slice' } | { mode: 'pending' | 'pan'; startX: number; lastX: number }
 
@@ -108,11 +115,13 @@ export function TimeScope({ plan, pro, colours }: Props) {
   const drawn = useMemo(() => {
     if (!view || plotW <= 0) return null
     const waves = (list: Wave[]) => list.map(w => w.c)
-    const make = (start: number, span: number) => ({
-      sum: columnExtents(waves(included), dc, start, span, cols),
-      ghost: included.length < all.length ? columnExtents(waves(all), dc, start, span, cols) : null,
+    // The main picture gets the default work cap, the dotted target and the magnifier a
+    // smaller one each, so one frame stays quick however many waves a shared link holds.
+    const make = (start: number, span: number, budget: number) => ({
+      sum: columnExtents(waves(included), dc, start, span, cols, { budget }),
+      ghost: included.length < all.length ? columnExtents(waves(all), dc, start, span, cols, { budget: SIDE_BUDGET }) : null,
     })
-    return { main: make(view.min, duration), mag: band ? make(magStart, magDuration) : null }
+    return { main: make(view.min, duration, DEFAULT_BUDGET), mag: band ? make(magStart, magDuration, SIDE_BUDGET) : null }
   }, [view, plotW, included, all, dc, cols, duration, band, magStart, magDuration])
 
   // The zoom hook reads the view from the store, not from this render: its animation
@@ -151,6 +160,8 @@ export function TimeScope({ plan, pro, colours }: Props) {
   const gap = band ? (phone ? 12 : 18) : 0
   const baseY = box.h - AXIS_H - (band ? magH + gap + AXIS_H : 0)
   const plotH = Math.max(10, baseY - PAD_TOP)
+  // The legend is hidden on phones (globals.css), and absent with no waves.
+  const waveTop = plan && !phone ? Math.min(LEGEND_SPACE, PAD_TOP + plotH / 3) : PAD_TOP
   const sliceW = band && duration > 0 ? Math.max(5, (magDuration / duration) * plotW) : 0
   const sliceX = band && duration > 0 ? PAD_X + ((magStart - view!.min) / duration) * plotW : 0
 
@@ -159,7 +170,7 @@ export function TimeScope({ plan, pro, colours }: Props) {
     if (!ctx) return
     const { w } = box
     const mono = canvasMonoFamily()
-    const mid = PAD_TOP + plotH / 2
+    const mid = (waveTop + baseY) / 2
 
     ctx.fillStyle = 'rgba(255,255,255,0.03)'
     ctx.fillRect(PAD_X, PAD_TOP, plotW, plotH)
@@ -231,7 +242,7 @@ export function TimeScope({ plan, pro, colours }: Props) {
     }
 
     timeAxis(view.min, duration, PAD_TOP, baseY, false)
-    picture(view.min, duration, PAD_TOP, baseY, drawn.main)
+    picture(view.min, duration, waveTop, baseY, drawn.main)
 
     if (band && drawn.mag) {
       const my0 = baseY + AXIS_H + gap
@@ -279,7 +290,7 @@ export function TimeScope({ plan, pro, colours }: Props) {
       )
     }
 
-  }, [box, plan, view, drawn, all, included, range, showParts, hoverId, selectedId, band, magH, gap, sliceX, sliceW, magStart, magDuration, phone, stepPx, cols])
+  }, [box, plan, view, drawn, all, included, range, showParts, hoverId, selectedId, band, magH, gap, sliceX, sliceW, magStart, magDuration, phone, stepPx, cols, waveTop, baseY])
 
   const sliceFraction = (clientX: number) => {
     const r = canvasRef.current?.getBoundingClientRect()
