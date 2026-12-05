@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from './Icon'
+import { Tooltip } from './Tooltip'
 
 const STORAGE_KEY = 'em-spectrum:onboarded:v1'
 const OPEN_EVENT = 'em-spectrum:open-tour'
@@ -92,9 +93,11 @@ export function OnboardingTour() {
   return (
     <div className="onboard-overlay" role="dialog" aria-modal="true" aria-label="How it works">
       <div className="onboard-card">
-        <button className="onboard-skip" onClick={dismiss} aria-label="Close the guide">
-          <Icon name="close" size={18} />
-        </button>
+        <Tooltip text="Close the guide" className="onboard-skip-tip">
+          <button className="onboard-skip" onClick={dismiss} aria-label="Close the guide">
+            <Icon name="close" size={18} />
+          </button>
+        </Tooltip>
         <div className="onboard-step" aria-hidden="true">{step + 1}</div>
         <h2 className="onboard-title">{s.title}</h2>
         <p className="onboard-body">{s.body}</p>

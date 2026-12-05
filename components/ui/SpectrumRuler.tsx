@@ -84,7 +84,7 @@ export function SpectrumRuler() {
           <div
             key={i}
             className={`ruler-tick ${t.isMajor ? 'major' : 'minor'}`}
-            style={{ left: `${t.pct}%` }}
+            style={{ left: `${t.pct}%`, '--x': t.pct } as CSSProperties}
           >
             {t.label && <span className="tick-label">{t.label}</span>}
           </div>

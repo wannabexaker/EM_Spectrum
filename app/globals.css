@@ -2052,6 +2052,8 @@ html, body {
   height: 32px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
   background: linear-gradient(to top, rgba(2, 3, 10, 0.7) 0%, transparent 100%);
+  /* 1cqw = 1 % of the ruler's width, so a label can be kept inside it (.tick-label). */
+  container-type: inline-size;
 }
 
 .ruler-tick {
@@ -2078,7 +2080,13 @@ html, body {
   background: rgba(0, 212, 255, 0.2);
 }
 
+/* Centred under its tick, but never past the ruler's ends: --x is the tick's position in
+   percent, so the label may move from -x to (100 - x) percent of the ruler, less its width. */
 .tick-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: clamp(calc(var(--x) * -1cqw), -50%, calc((100 - var(--x)) * 1cqw - 100%)) 0;
   font-family: var(--font-mono);
   font-size: 9px;
   color: rgba(136, 136, 170, 0.85);
@@ -4182,6 +4190,9 @@ a.fl-tab:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.0
 .onboard-card { border: 1px solid rgba(116, 214, 255, 0.28); border-radius: 14px; background: #0a0c16; }
 .onboard-skip { display: inline-grid; place-items: center; width: 36px; height: 36px; top: 8px; right: 8px; border-radius: 999px; color: #9aa3c0; }
 .onboard-skip:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.07); }
+/* The tooltip's wrapper takes the corner, so the tooltip is placed against the button. */
+.onboard-skip-tip { position: absolute; top: 8px; right: 8px; }
+.onboard-skip-tip > .onboard-skip { position: static; }
 .onboard-step {
   width: 28px; height: 28px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center;
   font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: #02030a; background: #82f7ff;
