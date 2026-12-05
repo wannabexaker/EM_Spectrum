@@ -58,3 +58,51 @@ export function usePrefersReducedMotion(): boolean {
     () => false,
   )
 }
+
+let mono: string | null = null
+
+/** The self-hosted mono font for canvas text (same idea as lib/pixi/canvasFont.ts). */
+export function canvasMonoFamily(): string {
+  if (mono) return mono
+  const fallback = "'JetBrains Mono', ui-monospace, monospace"
+  if (typeof document === 'undefined') return fallback
+  const resolved = getComputedStyle(document.documentElement).getPropertyValue('--font-jetbrains-mono').trim()
+  if (!resolved) return fallback
+  mono = `${resolved}, ${fallback}`
+  return mono
+}
+
+const PHONE = '(max-width: 720px)'
+
+/** True at the phone layout (the same breakpoint as the CSS). False while pre-rendering. */
+export function useIsPhone(): boolean {
+  return useSyncExternalStore(
+    cb => {
+      const mq = window.matchMedia(PHONE)
+      mq.addEventListener('change', cb)
+      return () => mq.removeEventListener('change', cb)
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  )
+}
+
+/** A small labelled tag on a canvas, kept inside [0, width]. */
+export function drawTag(
+  ctx: CanvasRenderingContext2D, text: string, x: number, y: number, colour: string, width: number,
+): void {
+  ctx.font = `600 11px ${canvasMonoFamily()}`
+  const tw = ctx.measureText(text).width + 12
+  const bx = Math.min(Math.max(x - tw / 2, 2), Math.max(2, width - tw - 2))
+  ctx.fillStyle = 'rgba(4,6,14,0.92)'
+  ctx.strokeStyle = colour
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.roundRect(bx, y - 10, tw, 20, 6)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = '#f0f0ff'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, bx + 6, y + 0.5)
+}
