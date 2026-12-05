@@ -13,8 +13,13 @@ export function useViewport(ref: RefObject<HTMLCanvasElement | null>): ViewportD
   })
 
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
+    const canvas = ref.current
+    if (!canvas) return
+    // Measure the box the canvas lives in, not the canvas: the renderer pins the canvas to
+    // a pixel size (autoDensity), so the canvas itself never reports a change. Watching it
+    // meant the map kept its first size when the window was resized, and could not make
+    // room for a panel docked beside it.
+    const el = canvas.parentElement ?? canvas
 
     let throttleTimer: ReturnType<typeof setTimeout> | null = null
 

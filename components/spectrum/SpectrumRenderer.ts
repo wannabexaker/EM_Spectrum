@@ -12,6 +12,7 @@ import { clusterBadgeBox, placeWithOverflow } from '@/lib/spectrum/clusterPlacem
 import { isFeatureAllowedByDetailLayers, isFeatureVisibleInMode } from '@/lib/spectrum/detailLayerClassifier'
 import { EDUCATIONAL_EXAMPLES, isEduExampleVisible, type EducationalExample } from '@/data/educationalExamples'
 import { useSpectrumStore } from '@/store/spectrumStore'
+import { clampCentredLabelX } from '@/lib/spectrum/labelClamp'
 import {
   getEducationalSpacingForDensity,
   getFeatureZoomBoostForDensity,
@@ -836,12 +837,13 @@ export class SpectrumRenderer {
 
     const label = this.labelPool.pop() ?? new Text({ text: '' })
     label.text = ex.label
-    label.x = x
     label.y = y - 36
     label.anchor.set(0.5)
     label.style.fontSize = 10
     label.style.fill = ex.color
     label.alpha = 0.86
+    // After the style is set, so the width is the drawn one: keep the name on the canvas.
+    label.x = clampCentredLabelX(x, label.width, this.width)
     container.addChild(label)
   }
 
@@ -983,12 +985,12 @@ export class SpectrumRenderer {
 
     const label = this.labelPool.pop() ?? new Text({ text: '' })
     label.text = tech.label
-    label.x = x
     label.y = y - 39
     label.anchor.set(0.5)
     label.style.fontSize = 9
     label.style.fill = color
     label.alpha = Math.min(0.9, visibility)
+    label.x = clampCentredLabelX(x, label.width, this.width)
     container.addChild(label)
   }
 
