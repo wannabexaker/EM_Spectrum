@@ -165,12 +165,12 @@ function seeded(seed: number) {
   }
 }
 
-/** `k` waves whose periods per column lie between 10 and 50, no two in a simple ratio. */
-function unrelated(k: number, seed: number, dt: number): FourierComponent[] {
+/** `k` waves whose periods per column lie between qa and qb, no two in a simple ratio. */
+function unrelated(k: number, seed: number, dt: number, qa = 10, qb = 50): FourierComponent[] {
   const rnd = seeded(seed)
   return Array.from({ length: k }, (_, j) => ({
     id: `c${j + 1}`,
-    freqHz: (10 + 40 * rnd()) / dt,
+    freqHz: (qa + (qb - qa) * rnd()) / dt,
     amp: 0.2 + 0.8 * rnd(),
     phaseRad: (rnd() * 2 - 1) * Math.PI,
     enabled: true,
@@ -251,6 +251,43 @@ describe('columnExtents: 3 to 8 unrelated waves, 10 to 50 periods per column', (
     const { over } = compareRefined(cs, dt, 90, which, 20_000)
     expect(over).toBeLessThan(1e-9)
   })
+})
+
+// Many waves at the column counts the scope really uses with them (it draws one column per
+// 2 or 3 pixels then): the default budget is shared by all of them, so this is where it is
+// tightest. 24 columns spread across the picture are checked against the exact extremes.
+describe('columnExtents: 32 to 64 unrelated waves across 450 to 720 columns, default budget', () => {
+  const dt = 1e-9
+  const check = (cs: FourierComponent[], cols: number) =>
+    compareRefined(cs, dt, cols, Array.from({ length: 24 }, (_, i) => Math.floor(((i + 0.5) * cols) / 24)))
+
+  it.each([[32, 31, 450], [40, 32, 478], [48, 33, 478], [56, 34, 600], [64, 35, 720], [64, 36, 478]])(
+    '%i waves (set %i) at 2 to 10 periods per column, %i columns: never above the exact extreme, at most 0.25 percent short',
+    (k, seed, cols) => {
+      const { short, over } = check(unrelated(k, seed, dt, 2, 10), cols)
+      expect(over).toBeLessThan(1e-9)
+      expect(short).toBeLessThan(0.0025)
+    },
+  )
+
+  it('a budget far too small still leaves enough samples: no cliff, never above the truth', () => {
+    const cols = 478
+    const which = Array.from({ length: 24 }, (_, i) => Math.floor(((i + 0.5) * cols) / 24))
+    const { short, over } = compareRefined(unrelated(48, 33, dt, 2, 10), dt, cols, which, 200_000)
+    expect(over).toBeLessThan(1e-9)
+    expect(short).toBeLessThan(0.0025)
+  })
+
+  // 8 samples per period would cost far more than the budget here, so fewer are taken and the
+  // band falls shorter; the limits are the measured values rounded up, to catch a regression.
+  it.each([[32, 41, 450, 0.5], [32, 42, 600, 10.5], [48, 43, 478, 9], [64, 44, 478, 13], [64, 45, 720, 15.5]])(
+    '%i waves (set %i) at 10 to 50 periods per column, %i columns: never above the exact extreme, at most %s percent short',
+    (k, seed, cols, limit) => {
+      const { short, over } = check(unrelated(k, seed, dt), cols)
+      expect(over).toBeLessThan(1e-9)
+      expect(short).toBeLessThan(limit / 100)
+    },
+  )
 })
 
 describe('columnExtents: work cap', () => {
