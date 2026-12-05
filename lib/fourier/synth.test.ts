@@ -44,8 +44,10 @@ describe('synth', () => {
     expect(wrapPhase(0.5 + 4 * Math.PI)).toBeCloseTo(0.5, 12)
   })
 
-  it('each preset synthesised in its own window is recovered by the FFT', () => {
-    for (const preset of FOURIER_PRESETS) {
+  // AM radio is left out: its window holds more carrier periods than one sampled grid can
+  // carry, so the scope draws it from lib/fourier/envelope.ts instead of from samples.
+  it('each sampled preset synthesised in its own window is recovered by the FFT', () => {
+    for (const preset of FOURIER_PRESETS.filter(p => p.id !== 'am')) {
       const comp = preset.build()
       const plan = planWindow(activeFrequencies(comp.components))!
       expect(plan.tooWide).toBe(false)

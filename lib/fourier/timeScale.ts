@@ -126,3 +126,26 @@ export function formatFactorWords(x: number): string {
   if (group === 0) return `about ${lead.trim()}`
   return `about ${lead || 'a '}${word}`
 }
+
+const TIME_WORDS: Array<[number, string]> = [
+  [1, 'seconds'], [1e-3, 'thousandths of a second'], [1e-6, 'millionths of a second'],
+  [1e-9, 'billionths of a second'], [1e-12, 'trillionths of a second'],
+  [1e-15, 'quadrillionths of a second'], [1e-18, 'quintillionths of a second'],
+]
+
+/** "30 billionths of a second": a duration for someone who does not read ns or fs. */
+export function timeInWords(seconds: number): string {
+  if (!(seconds > 0) || !Number.isFinite(seconds)) return 'no time'
+  if (seconds >= 1) return `${Number(seconds.toPrecision(2))} seconds`
+  const [factor, words] = TIME_WORDS.find(row => seconds >= row[0]) ?? TIME_WORDS[TIME_WORDS.length - 1]
+  return `${Number((seconds / factor).toPrecision(2))} ${words}`
+}
+
+/** "300", "4,545", "28 thousand", "1.7 million", "5.6 × 10⁹": a count of wiggles in a sentence. */
+export function countInWords(n: number): string {
+  if (!(n >= 0) || !Number.isFinite(n)) return 'countless'
+  if (n < 1e4) return Math.round(n).toLocaleString('en-US')
+  if (n < 1e6) return `${Math.round(n / 1e3)} thousand`
+  if (n < 1e9) return `${Number((n / 1e6).toPrecision(2))} million`
+  return formatScientific(n)
+}

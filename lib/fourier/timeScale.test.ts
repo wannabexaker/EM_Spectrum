@@ -98,3 +98,23 @@ describe('formatting', () => {
     expect(beats.maxHz).toBeLessThan(103e6)
   })
 })
+
+import { countInWords, timeInWords } from './timeScale'
+
+describe('durations and counts in plain words', () => {
+  it('says a duration without unit symbols', () => {
+    expect(timeInWords(30e-9)).toBe('30 billionths of a second')
+    expect(timeInWords(200e-15)).toBe('200 quadrillionths of a second')
+    expect(timeInWords(4.545e-3)).toBe('4.5 thousandths of a second')
+    expect(timeInWords(2)).toBe('2 seconds')
+    expect(timeInWords(0)).toBe('no time')
+  })
+
+  it('says a count of periods the way a sentence needs it', () => {
+    expect(countInWords(300)).toBe('300')
+    expect(countInWords(4545.4)).toBe('4,545')
+    expect(countInWords(28000)).toBe('28 thousand')
+    expect(countInWords(1.68e7)).toBe('17 million')
+    expect(countInWords(5.6e9)).toBe('5.6 × 10⁹')
+  })
+})

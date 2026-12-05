@@ -49,4 +49,4 @@ export interface AnalysisResult {
   window: WindowFn
 }
 
-export type FourierPresetId = 'square' | 'beats' | 'white-light'
+export type FourierPresetId = 'tone' | 'square' | 'beats' | 'am' | 'white-light'
