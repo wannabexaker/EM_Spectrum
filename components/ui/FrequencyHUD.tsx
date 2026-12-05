@@ -9,15 +9,17 @@ import { getLODLevel } from '@/lib/zoom/lodController'
 import { SPECTRUM_LANE_BY_ID } from '@/lib/spectrumLanes'
 import { useSpectrumData } from '@/hooks/useSpectrumData'
 import { CursorFrequencyToggle } from '@/components/ui/CursorFrequencyToggle'
+import { Icon } from '@/components/ui/Icon'
+import { IconButton } from '@/components/ui/IconButton'
+import { Tooltip } from '@/components/ui/Tooltip'
+import { ZOOM_PRESETS, activeZoomPreset, formatZoom } from '@/lib/zoom/zoomPreset'
 import { EDUCATIONAL_EXAMPLE_MAP, type EducationalExample } from '@/data/educationalExamples'
 import type { FrequencyFeature, SpectrumBand } from '@/types/spectrum'
-const ZOOM_PRESETS = [1, 2, 3, 5, 10]
 const FEATURE_BY_ID = new Map(frequencyFeatures.map(feature => [feature.id, feature]))
 
-function formatZoom(z: number): string {
-  if (z >= 10) return z.toFixed(1)
-  return z.toFixed(2).replace(/\.?0+$/, '')
-}
+const MODE_LABEL: Record<string, string> = { educational: 'Educational view', professional: 'Professional view' }
+/** The words of the Detail toggle, so the caption and the control say the same thing. */
+const DENSITY_LABEL: Record<string, string> = { clean: 'Low detail', details: 'Mid detail', max: 'High detail' }
 
 export function FrequencyHUD() {
   const centerFrequency = useSpectrumStore(s => s.centerFrequency)
@@ -26,6 +28,7 @@ export function FrequencyHUD() {
   const setZoom = useSpectrumStore(s => s.setZoom)
   const probe = useSpectrumStore(s => s.probe)
   const activeMode = useSpectrumStore(s => s.activeMode)
+  const detailDensity = useSpectrumStore(s => s.detailDensity)
   const showCursorFrequency = useSpectrumStore(s => s.showCursorFrequency)
   const toggleCursorFrequency = useSpectrumStore(s => s.toggleCursorFrequency)
   const favoriteFeatureIds = useSpectrumStore(s => s.favoriteFeatureIds)
@@ -51,6 +54,7 @@ export function FrequencyHUD() {
   const readoutFrequency = probe?.frequency ?? centerFrequency
   const wavelength = probe?.wavelength ?? freqToWavelength(centerFrequency)
   const lod = getLODLevel(zoomLevel)
+  const activePreset = activeZoomPreset(zoomLevel)
 
   const primary = displayUnit === 'frequency'
     ? formatFrequency(readoutFrequency)
@@ -194,80 +198,85 @@ export function FrequencyHUD() {
             <em>{probe.detail}</em>
           </span>
         ) : (
-          <span className="hud-probe-detail">
-            <strong>Logarithmic spectrum probe</strong>
-            <em>move pointer to inspect frequency, wavelength and sub-bands</em>
+          <span className="hud-caption">
+            <strong>{MODE_LABEL[activeMode] ?? activeMode} · {DENSITY_LABEL[detailDensity] ?? detailDensity} · logarithmic scale.</strong>
+            <em>Move the pointer to read frequency, wavelength and sub-bands.</em>
           </span>
         )}
-
-        {/* Clickable zoom readout → editable input */}
-        {editingZoom ? (
-          <span className="hud-zoom-wrap">
-            <input
-              ref={zoomInputRef}
-              className="zoom-text-input"
-              value={zoomInput}
-              onChange={e => setZoomInput(e.target.value)}
-              onKeyDown={handleZoomKeyDown}
-              onBlur={applyZoomInput}
-              aria-label="Set zoom level"
-            />
-            <span className="zoom-text-suffix">×</span>
-          </span>
-        ) : (
-          <span
-            className="hud-zoom hud-zoom-editable"
-            onClick={startEditingZoom}
-            title="Click to set exact zoom"
-            role="button"
-            tabIndex={0}
-            onKeyDown={e => e.key === 'Enter' && startEditingZoom()}
-          >
-            x{formatZoom(zoomLevel)} zoom
-          </span>
-        )}
-
-        <span className="hud-lod">LOD {lod}</span>
 
         {activeMode === 'professional' && (
-          <span className="hud-pro-readout">
-            <span>{professionalLane?.label ?? 'Out of band'}</span>
-            <span>{professionalBand?.label ?? '-'}</span>
-            <span>{nearbyTechnology?.label ?? 'no nearby tech'}</span>
-          </span>
+          <>
+            <span className="hud-pro-readout">
+              <span>{professionalLane?.label ?? 'Out of band'}</span>
+              <span>{professionalBand?.label ?? '-'}</span>
+              <span>{nearbyTechnology?.label ?? 'no nearby tech'}</span>
+            </span>
+            <span className="hud-lod" title="Level of detail the renderer is drawing">LOD {lod}</span>
+          </>
         )}
       </div>
 
       <div className="hud-actions">
-        <div className="zoom-indicator" aria-label="Zoom presets">
-          {ZOOM_PRESETS.map(level => (
-            <button
-              key={level}
-              className={`zoom-pill ${Math.abs(Math.log10(zoomLevel) - Math.log10(level)) < 0.22 ? 'active' : ''}`}
-              onClick={() => animateToZoom(level)}
-              aria-label={`Set zoom to ${level}x`}
-              title={`Set zoom to ${level}x`}
-            >
-              {level}
-            </button>
-          ))}
+        <div className="hud-zoom-group">
+          {editingZoom ? (
+            <span className="hud-zoom-wrap">
+              <span className="zoom-text-suffix">×</span>
+              <input
+                ref={zoomInputRef}
+                className="zoom-text-input"
+                value={zoomInput}
+                onChange={e => setZoomInput(e.target.value)}
+                onKeyDown={handleZoomKeyDown}
+                onBlur={applyZoomInput}
+                aria-label="Set zoom level"
+              />
+            </span>
+          ) : (
+            <Tooltip text="Zoom level. Click to type an exact value" side="top">
+              <span
+                className="hud-zoom hud-zoom-editable"
+                onClick={startEditingZoom}
+                role="button"
+                tabIndex={0}
+                aria-label={`Zoom level ${formatZoom(zoomLevel)}x. Click to set an exact value`}
+                onKeyDown={e => e.key === 'Enter' && startEditingZoom()}
+              >
+                <Icon name="zoom" size={17} />
+                <b>×{formatZoom(zoomLevel)}</b>
+              </span>
+            </Tooltip>
+          )}
+          {/* A preset lights up only when the readout shows exactly that number. */}
+          <div className="zoom-indicator" role="group" aria-label="Zoom presets">
+            {ZOOM_PRESETS.map(level => (
+              <button
+                key={level}
+                type="button"
+                className={`zoom-pill ${activePreset === level ? 'active' : ''}`}
+                onClick={() => animateToZoom(level)}
+                aria-label={`Set zoom to ${level}x`}
+                aria-pressed={activePreset === level}
+                title={`Set zoom to ×${level}`}
+              >
+                ×{level}
+              </button>
+            ))}
+          </div>
         </div>
         {/* Pointer-only, so the phone breakpoint hides this copy and shows the one in
             the controls menu instead. */}
         <CursorFrequencyToggle className="hud-cursor-inline" />
         <div className="hud-saved-wrap" ref={savedPanelRef}>
-          <button
+          <IconButton
+            icon="bookmarks"
+            label={totalSaved > 0 ? `Saved, ${totalSaved}` : 'Saved'}
+            tip="Saved bands, stories and frequencies"
+            side="top"
             className={`hud-saved-toggle ${savedOpen ? 'active' : ''}`}
             onClick={() => setSavedOpen(open => !open)}
-            title="Show saved frequencies"
-            aria-label="Show saved frequencies"
             aria-expanded={savedOpen}
-          >
-            Saved
-            {totalSaved > 0 && (
-              <span className="hud-saved-count">{totalSaved}</span>
-            )}
-          </button>
+            badge={totalSaved}
+          />
 
           {savedOpen && (
             <div className="hud-saved-panel" role="dialog" aria-label="Saved frequencies">
@@ -341,24 +350,12 @@ export function FrequencyHUD() {
                 </ul>
               ) : (
                 <div className="hud-saved-empty">
-                  Add a card with the star button.
+                  Save a band or a card with its bookmark button.
                 </div>
               )}
             </div>
           )}
         </div>
-        <button
-          className="hud-bookmark"
-          onClick={() => {
-            if (typeof window !== 'undefined') {
-              navigator.clipboard.writeText(window.location.href).catch(() => {})
-            }
-          }}
-          title="Copy deep link"
-          aria-label="Copy deep link to current view"
-        >
-          #
-        </button>
       </div>
     </div>
   )

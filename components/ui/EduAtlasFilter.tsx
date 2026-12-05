@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSpectrumStore } from '@/store/spectrumStore'
 import { ATLAS_DOMAINS, atlasConfidenceCounts } from '@/lib/spectrum/atlasFilter'
 import type { ScientificConfidence, UniversalVibrationCategory } from '@/types/spectrum'
+import { IconButton } from './IconButton'
 
 const DOMAIN_LABEL: Record<UniversalVibrationCategory, string> = {
   physics: 'Physics',
@@ -68,16 +69,16 @@ export function EduAtlasFilter() {
 
   return (
     <div className="edu-filter" ref={ref}>
-      <button
+      <IconButton
+        icon="filter"
+        label="Atlas filter"
+        tip="Atlas filter: choose which stories show, by domain and confidence"
         className={`edu-filter-trigger ${activeCount ? 'has-active' : ''}`}
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="true"
-        title="Filter educational pins by domain and scientific confidence"
-      >
-        Atlas
-        {activeCount > 0 && <span className="edu-filter-count">{activeCount}</span>}
-      </button>
+        badge={activeCount}
+      />
 
       {open && (
         <div className="edu-filter-panel" role="group" aria-label="Educational atlas filters">

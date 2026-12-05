@@ -2,13 +2,16 @@
 
 import { useRef, useState } from 'react'
 import { useSpectrumStore } from '@/store/spectrumStore'
+import { Icon, type IconName } from './Icon'
+import { Tooltip } from './Tooltip'
 
 interface LayerDef {
   key: 'EM' | 'sound' | 'applications' | 'hazards'
+  /** Full name, for the accessible name. */
   label: string
-  /** Shown instead of `label` on phones, where the full name does not fit but a bare
-   *  coloured dot leaves you guessing what the button does. */
-  shortLabel: string
+  /** The word on the chip, beside its icon. */
+  word: string
+  icon: IconName
   color: string
   tooltip: string
 }
@@ -17,30 +20,35 @@ const LAYERS: LayerDef[] = [
   {
     key: 'EM',
     label: 'EM Spectrum',
-    shortLabel: 'EM',
+    word: 'EM',
+    icon: 'wave',
     color: '#00d4ff',
-    tooltip: 'Show/hide electromagnetic band tracks',
+    tooltip: 'Show or hide the electromagnetic bands',
   },
   {
     key: 'sound',
     label: 'Sound Waves',
-    shortLabel: 'Sound',
+    word: 'Sound',
+    icon: 'sound',
     color: '#ffd60a',
-    tooltip: 'Show/hide acoustic frequency overlay',
+    tooltip: 'Show or hide the sound and mechanical lane',
   },
   {
     key: 'applications',
     label: 'Applications',
-    shortLabel: 'Apps',
+    word: 'Apps',
+    // A map pin, like the pins this layer puts on the map.
+    icon: 'pin',
     color: '#00ff88',
-    tooltip: 'Show/hide technology markers',
+    tooltip: 'Show or hide technologies and applications',
   },
   {
     key: 'hazards',
     label: 'Hazards',
-    shortLabel: 'Risk',
-    color: '#ff4444',
-    tooltip: 'Show/hide ionizing radiation indicators',
+    word: 'Hazards',
+    icon: 'hazard',
+    color: '#ff5c7a',
+    tooltip: 'Show or hide the ionizing-radiation hazard markers',
   },
 ]
 
@@ -72,28 +80,27 @@ export function LayerToggle() {
       {LAYERS.map(layer => {
         const active = isActive(layer.key)
         return (
-          <button
-            key={layer.key}
-            className={`layer-btn ${active ? 'active' : 'inactive'}`}
-            style={{ '--layer-color': layer.color } as React.CSSProperties}
-            onClick={() => {
-              toggleLayer(layer.key)
-              showToast(layer.key, active ? 'Hidden' : 'Shown')
-            }}
-            aria-pressed={active}
-            aria-label={`${active ? 'Hide' : 'Show'} ${layer.label}`}
-            title={layer.tooltip}
-          >
-            <span className="layer-dot" />
-            <span className="layer-label">{layer.label}</span>
-            <span className="layer-label-short" aria-hidden>{layer.shortLabel}</span>
-            {!active && <span className="layer-off-mark" aria-hidden="true">x</span>}
-            {toast?.key === layer.key && (
-              <span className="layer-toast" role="status">
-                {toast.text}
-              </span>
-            )}
-          </button>
+          <Tooltip key={layer.key} text={layer.tooltip}>
+            <button
+              type="button"
+              className={`layer-btn ${active ? 'active' : 'inactive'}`}
+              style={{ '--layer-color': layer.color } as React.CSSProperties}
+              onClick={() => {
+                toggleLayer(layer.key)
+                showToast(layer.key, active ? 'Hidden' : 'Shown')
+              }}
+              aria-pressed={active}
+              aria-label={`${active ? 'Hide' : 'Show'} ${layer.label}`}
+            >
+              <Icon name={layer.icon} size={16} />
+              <span className="layer-word">{layer.word}</span>
+              {toast?.key === layer.key && (
+                <span className="layer-toast" role="status">
+                  {toast.text}
+                </span>
+              )}
+            </button>
+          </Tooltip>
         )
       })}
     </div>

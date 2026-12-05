@@ -1,6 +1,7 @@
 'use client'
 
 import { useSpectrumStore } from '@/store/spectrumStore'
+import { IconButton } from './IconButton'
 
 /**
  * Toggles the frequency label that follows the pointer reticle.
@@ -14,14 +15,14 @@ export function CursorFrequencyToggle({ className = '' }: { className?: string }
   const toggleCursorFrequency = useSpectrumStore(s => s.toggleCursorFrequency)
 
   return (
-    <button
+    <IconButton
+      icon="cursor"
+      label="Frequency under the pointer"
+      tip={showCursorFrequency ? 'The frequency under the pointer is shown on the map. Click to hide it' : 'Show the frequency under the pointer on the map'}
+      side="top"
       className={`hud-cursor-toggle ${showCursorFrequency ? 'active' : ''} ${className}`.trim()}
       onClick={toggleCursorFrequency}
-      title="Show frequency next to cursor"
-      aria-label="Toggle cursor frequency label"
       aria-pressed={showCursorFrequency}
-    >
-      cursor Hz
-    </button>
+    />
   )
 }

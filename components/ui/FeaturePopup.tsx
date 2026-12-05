@@ -8,6 +8,7 @@ import { findRelatedFeatures, formatRelationshipReason } from '@/lib/spectrum/fe
 import { useSpectrumStore } from '@/store/spectrumStore'
 import { CopyCardLink } from '@/components/ui/CopyCardLink'
 import type { FrequencyFeature, FrequencyRegulatoryNote, RegulatoryRegion } from '@/types/spectrum'
+import { Icon } from '@/components/ui/Icon'
 
 interface Props {
   feature: FrequencyFeature
@@ -93,7 +94,7 @@ export function FeaturePopup({ feature, x, y, canvasW, canvasH, onClose, onNavig
         aria-pressed={isFavorite}
         title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
       >
-        {isFavorite ? '★' : '☆'}
+        <Icon name="bookmark" filled={isFavorite} size={18} />
       </button>
       <button className="feature-popup-close" onClick={onClose} aria-label="Close">x</button>
 

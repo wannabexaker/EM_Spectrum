@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSidePanel } from '@/hooks/useSidePanel'
 import { useSpectrumStore } from '@/store/spectrumStore'
+import { IconButton } from '@/components/ui/IconButton'
 import {
   formatFrequency,
   formatWavelength,
@@ -22,6 +23,13 @@ const CATEGORY_COLORS: Record<string, string> = {
   gamma:       '#ff006e',
   sound:       '#ffd60a',
 }
+
+const SHARE_TIP = {
+  idle: 'Copy a link to this band',
+  copied: 'Link copied',
+  shared: 'Shared',
+  error: 'Could not share. Copy the address instead',
+} as const
 
 export function SidePanel() {
   const { selectedBand, isPanelOpen, closePanel } = useSidePanel()
@@ -108,23 +116,34 @@ export function SidePanel() {
             >
               {selectedBand.category.toUpperCase()}
             </span>
+            {/* Share, save and close sit together in the top row, as icons. */}
             <div className="panel-header-actions">
-              <button
+              <IconButton
+                icon="share"
+                label="Share this band"
+                tip={SHARE_TIP[shareState]}
+                tipOpen={shareState !== 'idle'}
+                className={`panel-share ${shareState === 'copied' || shareState === 'shared' ? 'active' : ''}`}
+                onClick={copyDeepLink}
+              >
+                <span className="sr-only" role="status" aria-live="polite">{shareState === 'idle' ? '' : SHARE_TIP[shareState]}</span>
+              </IconButton>
+              <IconButton
+                icon="bookmark"
+                filled={isFavorite}
+                label={isFavorite ? 'Remove this band from saved' : 'Save this band'}
+                tip={isFavorite ? 'Saved. Click to remove it from your list' : 'Save this band to your list'}
                 className={`panel-favorite ${isFavorite ? 'active' : ''}`}
                 onClick={() => toggleFavoriteBand(selectedBand.id)}
-                aria-label={isFavorite ? 'Remove from saved' : 'Save this band'}
                 aria-pressed={isFavorite}
-                title={isFavorite ? 'Remove from saved' : 'Save this band'}
-              >
-                {isFavorite ? '★' : '☆'}
-              </button>
-              <button
+              />
+              <IconButton
+                icon="close"
+                label="Close panel"
+                tip="Close this panel"
                 className="panel-close"
                 onClick={closePanel}
-                aria-label="Close panel"
-              >
-                ✕
-              </button>
+              />
             </div>
           </div>
 
@@ -223,14 +242,6 @@ export function SidePanel() {
             )}
           </div>
 
-          <div className="panel-footer">
-            <button className="panel-share-btn" onClick={copyDeepLink}>
-              {shareState === 'idle' && 'Share this band'}
-              {shareState === 'copied' && 'Copied!'}
-              {shareState === 'shared' && 'Shared!'}
-              {shareState === 'error' && 'Share failed'}
-            </button>
-          </div>
         </motion.aside>
       )}
     </AnimatePresence>

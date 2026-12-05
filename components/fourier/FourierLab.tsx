@@ -2,6 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ModeToggle } from '@/components/ui/ModeToggle'
+import { IconButton } from '@/components/ui/IconButton'
+import { SectionTabs } from '@/components/ui/SectionTabs'
+import { ShareLinkButton } from '@/components/ui/ShareLinkButton'
 import { useSpectrumStore } from '@/store/spectrumStore'
 import { useFourierStore } from '@/store/fourierStore'
 import { waveColours } from '@/lib/fourier/emContext'
@@ -32,7 +35,6 @@ export function FourierLab() {
   const composition = useFourierStore(s => s.composition)
   const [tab, setTab] = useState<Tab>('strip')
   const [helpOpen, setHelpOpen] = useState(false)
-  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
   const [hint, setHint] = useState(false)
   const helpRef = useRef<HTMLDivElement>(null)
 
@@ -85,18 +87,12 @@ export function FourierLab() {
     try { window.localStorage.setItem(ONBOARDED_KEY, '1') } catch { /* see above */ }
   }
 
-  const copyLink = () => {
-    const done = (state: 'yes' | 'failed') => {
-      setCopied(state)
-      window.setTimeout(() => setCopied('no'), 1600)
-    }
+  // The debounced URL may lag a moment behind: make the address bar match what is copied.
+  const shareLink = () => {
     const link = currentLink()
-    // The debounced URL may lag a moment behind: make the address bar match what was copied.
     window.history.replaceState(null, '', link)
-    if (!navigator.clipboard) return done('failed')
-    navigator.clipboard.writeText(link).then(() => done('yes')).catch(() => done('failed'))
+    return link
   }
-  const shareLabel = copied === 'yes' ? 'Link copied' : copied === 'failed' ? 'Copy it from the address bar' : 'Share link'
 
   const tabs: Array<[Tab, string]> = [
     ['strip', 'Spectrum'],
@@ -108,25 +104,21 @@ export function FourierLab() {
     <div className="fourier-layout">
       <header className="spectrum-header fl-header" role="banner">
         <Link href="/" className="header-logo fl-logo" aria-label="EM Spectrum home">EM Spectrum</Link>
-        <nav className="fl-nav-tabs" aria-label="Sections">
-          <Link href="/spectrum/" className="fl-back" aria-label="Back to the spectrum map">‹</Link>
-          <Link href="/spectrum/" className="fl-tab">Spectrum map</Link>
-          <span className="fl-tab on" aria-current="page">Fourier Lab</span>
-        </nav>
+        <Link href="/spectrum/" className="fl-back" aria-label="Back to the spectrum map">‹</Link>
+        <SectionTabs current="lab" />
         <h1 className="fl-title">Fourier Lab</h1>
         <div className="fl-header-actions">
           <ModeToggle tooltips={MODE_TOOLTIPS} />
           <div className="fl-help" ref={helpRef}>
-            <button
-              type="button"
-              className="fl-btn quiet fl-help-toggle"
+            <IconButton
+              icon="help"
+              label="How it works"
+              tip="How it works: a short guide to the lab"
+              className={`fl-help-toggle ${helpOpen ? 'active' : ''}`}
               aria-expanded={helpOpen}
               aria-controls="fl-help-pop"
-              aria-label="How it works"
               onClick={() => setHelpOpen(v => !v)}
-            >
-              <span className="fl-wide">How it works</span><span className="fl-narrow" aria-hidden>⋯</span>
-            </button>
+            />
             <div id="fl-help-pop" className="fl-pop" hidden={!helpOpen}>
               <h2>How it works</h2>
               <ol>
@@ -135,12 +127,10 @@ export function FourierLab() {
                 <li><span className="fl-badge" aria-hidden>3</span><span><b>Too fast to see?</b> A wave that wiggles too tightly for the picture shows as a shaded band. The magnifier under the picture shows the wiggles inside the marked slice; drag the slice to move it.</span></li>
                 <li><span className="fl-badge" aria-hidden>4</span><span><b>Zoom like on the map.</b> Wheel or pinch to zoom, drag to move, right-drag for fine zoom, or use the 1 2 3 5 10 buttons. Works on the strip and on the result.</span></li>
               </ol>
-              <button type="button" className="fl-btn fl-pop-share" onClick={copyLink}>{shareLabel}</button>
+              <ShareLinkButton getLink={shareLink} variant="text" className="fl-btn fl-pop-share" />
             </div>
           </div>
-          <button type="button" className="fl-btn fl-share fl-wide" onClick={copyLink}>
-            <span aria-live="polite">{shareLabel}</span>
-          </button>
+          <ShareLinkButton getLink={shareLink} className="fl-share fl-wide" />
         </div>
       </header>
 

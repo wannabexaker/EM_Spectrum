@@ -16,7 +16,6 @@ import { getFeatureZoomBoostForDensity, isFeatureInDensityScope } from '@/lib/sp
 import { SpectrumRuler } from '@/components/ui/SpectrumRuler'
 import { FeaturePopup } from '@/components/ui/FeaturePopup'
 import { SpectrumCategoryLegend } from '@/components/ui/SpectrumCategoryLegend'
-import { CanvasContextBadge } from '@/components/ui/CanvasContextBadge'
 import { EducationalPopup } from '@/components/ui/EducationalPopup'
 import { ProInfoPopup, type ProTarget } from '@/components/ui/ProInfoPopup'
 import { EDUCATIONAL_EXAMPLES, EDUCATIONAL_EXAMPLE_MAP, isEduExampleVisible } from '@/data/educationalExamples'
@@ -1087,7 +1086,6 @@ export function SpectrumCanvas() {
       {/* Frequency + track rulers */}
       {isReady && <SpectrumRuler />}
       {isReady && <SpectrumCategoryLegend />}
-      {isReady && <CanvasContextBadge />}
 
       {isReady && probe?.label && (
         <div

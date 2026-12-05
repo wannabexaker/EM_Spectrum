@@ -4,6 +4,7 @@
 // action on the canvases can be done here.
 import { useState } from 'react'
 import Link from 'next/link'
+import { IconButton } from '@/components/ui/IconButton'
 import { useFourierStore, SIMPLE_MODE_LIMIT } from '@/store/fourierStore'
 import { MAX_COMPONENTS } from '@/lib/fourier/urlState'
 import { formatHz, niceStep, parseFrequency } from '@/lib/fourier/axis'
@@ -102,9 +103,13 @@ function Editor({ c, number, pro }: { c: FourierComponent; number: number; pro: 
         <Link href={mapLink(c.freqHz)} className="fl-map-link">
           See {formatHz(c.freqHz)} on the spectrum map ↗
         </Link>
-        <button type="button" className="fl-btn danger" onClick={() => store().removeComponent(c.id)}>
-          Remove<span className="fl-sr"> wave {number}</span>
-        </button>
+        <IconButton
+          icon="trash"
+          label={`Remove wave ${number}`}
+          tip="Remove this wave"
+          className="fl-remove"
+          onClick={() => store().removeComponent(c.id)}
+        />
       </div>
     </div>
   )

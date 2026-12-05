@@ -10,6 +10,7 @@ import {
   isFeatureVisibleInMode,
 } from '@/lib/spectrum/detailLayerClassifier'
 import type { SpectrumDetailLayerKey } from '@/types/spectrum'
+import { IconButton } from './IconButton'
 
 const LAYER_ORDER: SpectrumDetailLayerKey[] = [
   'pointsOfInterest',
@@ -68,16 +69,16 @@ export function ProLayerFilter() {
 
   return (
     <div className="edu-filter" ref={ref}>
-      <button
+      <IconButton
+        icon="filter"
+        label="Professional layers"
+        tip="Professional layers: choose which allocations and overlays are drawn"
         className={`edu-filter-trigger ${hiddenCount ? 'has-active' : ''}`}
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="true"
-        title="Filter which professional detail layers are drawn"
-      >
-        Layers
-        {hiddenCount > 0 && <span className="edu-filter-count">{hiddenCount}</span>}
-      </button>
+        badge={hiddenCount}
+      />
 
       {open && (
         <div className="edu-filter-panel" role="group" aria-label="Professional layer filters">

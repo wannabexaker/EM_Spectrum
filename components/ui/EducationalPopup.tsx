@@ -6,6 +6,7 @@ import { useSpectrumStore } from '@/store/spectrumStore'
 import { CopyCardLink } from '@/components/ui/CopyCardLink'
 import type { EducationalExample } from '@/data/educationalExamples'
 import { EDUCATIONAL_EXAMPLE_MAP } from '@/data/educationalExamples'
+import { Icon } from '@/components/ui/Icon'
 
 interface Props {
   example: EducationalExample
@@ -70,7 +71,7 @@ export function EducationalPopup({ example, x, y, canvasW, canvasH, onClose, onN
         aria-pressed={isFavorite}
         title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
       >
-        {isFavorite ? '★' : '☆'}
+        <Icon name="bookmark" filled={isFavorite} size={18} />
       </button>
       <button className="edu-popup-close" onClick={onClose} aria-label="Close">×</button>
 

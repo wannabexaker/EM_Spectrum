@@ -197,13 +197,13 @@ try {
     const byText = t => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t);
     const state = () => JSON.stringify({
       mode: (document.body.innerText.match(/(Educational|Professional) view/) || [])[0] || '',
-      density: (document.body.innerText.match(/· (Clean|Details|Max) ·/) || [])[1] || '',
+      density: document.querySelector('.density-level-btn.active')?.textContent.trim() || '',
       layers: [...document.querySelectorAll('.layer-btn')].map(b => b.getAttribute('aria-label')).join(','),
       // Which unit leads the readout. Testing for ' = ' was useless: the HUD prints
       // "X = Y" in both modes, so the toggle could never register as a change.
       unit: (document.body.innerText.match(/(CENTER|PROBE)\\s+([\\d.]+\\s*\\S+)/) || [])[2] || '',
       zoomPill: [...document.querySelectorAll('.zoom-pill')].find(p => p.className.includes('active'))?.textContent.trim() || '',
-      atlasOrLayers: !!byText('Atlas') ? 'Atlas' : (!!byText('Layers') ? 'Layers' : 'none'),
+      atlasOrLayers: document.querySelector('[aria-label="Atlas filter"]') ? 'Atlas' : (document.querySelector('[aria-label="Professional layers"]') ? 'Layers' : 'none'),
     });
     const results = [];
     const press = async (name, el) => {
@@ -222,7 +222,7 @@ try {
     }
     await press('unit:wavelength', byText('λ'));
     await press('unit:frequency', byText('Hz'));
-    for (const z of ['2', '5', '10', '1']) await press('zoom:' + z, [...document.querySelectorAll('.zoom-pill')].find(p => p.textContent.trim() === z));
+    for (const z of ['2', '5', '10', '1']) await press('zoom:' + z, [...document.querySelectorAll('.zoom-pill')].find(p => p.textContent.trim() === '×' + z));
     return JSON.stringify(results);
   })()`)
   for (const [name, verdict] of JSON.parse(controls ?? '[]')) {
@@ -254,26 +254,28 @@ try {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const byText = t => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t);
     const out = {};
+    const atlas = () => document.querySelector('[aria-label="Atlas filter"]');
+    const atlasCount = () => document.querySelector('.edu-filter-trigger .ui-ib-badge');
 
     // Atlas filter: open, hide a domain, expect the badge to count it, then reset.
-    byText('Atlas')?.click(); await sleep(500);
+    atlas()?.click(); await sleep(500);
     out.atlasPanel = !!document.querySelector('.edu-filter-panel');
     const chip = document.querySelector('.edu-filter-chip');
     chip?.click(); await sleep(400);
-    out.atlasBadge = /Atlas\\s*\\d/.test(byText('Atlas')?.textContent ?? '') || /\\d/.test(document.querySelector('.edu-filter-count')?.textContent ?? '');
+    out.atlasBadge = /\\d/.test(atlasCount()?.textContent ?? '');
     document.querySelector('.edu-filter-reset')?.click(); await sleep(300);
-    out.atlasReset = !document.querySelector('.edu-filter-count');
-    byText('Atlas')?.click(); await sleep(200);
+    out.atlasReset = !atlasCount();
+    atlas()?.click(); await sleep(200);
 
     // Verified-only, then every domain hidden — the deliberate empty state.
-    byText('Atlas')?.click(); await sleep(400);
+    atlas()?.click(); await sleep(400);
     document.querySelector('.edu-filter-verified input')?.click(); await sleep(400);
-    out.verifiedOnly = !!document.querySelector('.edu-filter-count');
+    out.verifiedOnly = !!atlasCount();
     for (const c of [...document.querySelectorAll('.edu-filter-chip')]) { c.click(); await sleep(60); }
     await sleep(500);
     out.allHiddenSurvives = !!document.querySelector('canvas');
     document.querySelector('.edu-filter-reset')?.click(); await sleep(400);
-    byText('Atlas')?.click(); await sleep(200);
+    atlas()?.click(); await sleep(200);
 
     // Search: a hit, a miss, and clearing.
     const input = document.querySelector('input');
@@ -318,11 +320,11 @@ try {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const star = document.querySelector('[role=dialog] .feature-popup-favorite');
     if (!star) return 'NO_STAR';
-    if (star.textContent.trim() === '★') { star.click(); await sleep(300); }
+    if (star.getAttribute('aria-pressed') === 'true') { star.click(); await sleep(300); }
     document.querySelector('[role=dialog] .feature-popup-favorite')?.click(); await sleep(400);
     const stored = localStorage.getItem('em-spectrum:favorite-stories:v1');
     document.querySelector('.edu-popup-close')?.click(); await sleep(200);
-    const savedBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith('Saved'));
+    const savedBtn = document.querySelector('.hud-saved-toggle');
     savedBtn?.click(); await sleep(600);
     const listed = [...document.querySelectorAll('.hud-saved-item')].some(i => /purr/i.test(i.textContent));
     document.querySelector('.hud-saved-remove')?.click(); await sleep(400);

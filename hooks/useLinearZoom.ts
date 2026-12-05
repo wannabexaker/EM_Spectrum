@@ -16,8 +16,6 @@ export const KEY_ZOOM_STEP = 1.35
 export const KEY_PAN_FRACTION = 0.1
 const EASE_CENTRE = 0.28
 const EASE_SPAN = 0.34
-/** Zoom levels offered as pills, as on the map's HUD. */
-export const ZOOM_PRESETS = [1, 2, 3, 5, 10]
 
 export interface LinearZoomOptions {
   /** Element that takes the wheel (a native, non-passive listener is attached to it). */
